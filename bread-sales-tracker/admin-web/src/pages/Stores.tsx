@@ -417,7 +417,7 @@ function ImportDialog(props: { open: boolean; onClose: () => void }) {
             )}
             {preview.updatedExisting > 0 && (
               <>
-                , <b>{preview.updatedExisting}</b> shops already in the list get their pincode / GSTIN filled in
+                , <b>{preview.updatedExisting}</b> shops already in the list get their pincode, GSTIN or location filled in
               </>
             )}
             , <b>{preview.skippedExisting}</b> already exist and will be skipped.
