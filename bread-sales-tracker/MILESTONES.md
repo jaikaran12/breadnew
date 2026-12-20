@@ -9,6 +9,7 @@ what it does not know; bills made in between are kept.
 | 15 Nov 2026 | `2f48d829d7dae8bab876db95738e1f45c18fb57a` | Bills with shop discounts, expired returns taken off the bill (net amount), Tally bulk-upload Excel, shop pincode and GSTIN, Tally export. **Before route planning.** |
 | 15 Nov 2026 | `f69259870f2bf4424b273496dd09bac64e34b7d3` | Everything above, plus route planning: shop locations on a map, routes for each driver, today's route step by step with Google Maps directions on the phone, a GPS check of every bill and “no bill” against the allowed distance, and the Route check page. |
 | 20 Dec 2026 | `e876ee8e261082b34b4c523c2dc43f101049c8e6` | Everything above, plus: Tally narration left blank, the bills CSV ends with Voucher Type / Top CR/DR / Bottom CR/DR, and the shop import also fills in locations. **Before production and stock tracking (kitchen app).** |
+| 20 Dec 2026 | `1a603cd2efadb3b949e7f5bd0071201b6720fc0a` | Everything above, plus production and stock tracking: the **Bread Kitchen** app for chefs (production, give to drivers, take back, damaged, repackaged; works offline), each driver's stock after billing (**My stock** in the driver app), and the **Production & stock** and **Kitchen staff** pages on the website. Only the owner can change or delete stock entries. |
 
 ## How to put a milestone back online
 
