@@ -14,9 +14,15 @@
   Cache-Control: public, max-age=31536000, immutable
 /driver/assets/*
   Cache-Control: public, max-age=31536000, immutable
+/kitchen/assets/*
+  Cache-Control: public, max-age=31536000, immutable
 
-# Always check for a new version of the driver app's offline helper and app manifest.
+# Always check for a new version of the phone apps' offline helpers and app manifests.
 /driver/sw.js
   Cache-Control: no-cache
 /driver/manifest.webmanifest
+  Cache-Control: no-cache
+/kitchen/sw.js
+  Cache-Control: no-cache
+/kitchen/manifest.webmanifest
   Cache-Control: no-cache

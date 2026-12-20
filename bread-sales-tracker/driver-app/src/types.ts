@@ -271,4 +271,27 @@ export type Screen =
   | { name: 'review' }
   | { name: 'done'; key: string }
   | { name: 'bills'; date?: string }
-  | { name: 'bill'; key: string; date: string };
+  | { name: 'bill'; key: string; date: string }
+  | { name: 'stock' };
+
+/** One bread in the driver's stock for a day (from the kitchen's entries and the driver's bills). */
+export interface StockLine {
+  productId: number;
+  opening: number;
+  given: number;
+  sold: number;
+  returned: number;
+  takenBack: number;
+  adjusted: number;
+  closing: number;
+}
+
+export interface StockInfo {
+  day: string;
+  /** False until the kitchen first gives this driver stock. */
+  tracked: boolean;
+  startDay: string | null;
+  products: Array<{ id: number; name: string; color: string }>;
+  lines: StockLine[];
+  fetchedAt: number;
+}

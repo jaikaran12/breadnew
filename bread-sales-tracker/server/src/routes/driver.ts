@@ -25,6 +25,7 @@ import {
 } from '../services/sales.js';
 import { catalogVersion } from '../services/catalog.js';
 import { bumpCatalogStatement } from '../services/settings.js';
+import { computeStock } from '../services/stock.js';
 import { parseDateParam, todayInZone } from '../util/dates.js';
 import { cleanPhone, normalizeMobile } from '../util/phone.js';
 import type { RequestHandler } from 'express';
@@ -274,6 +275,28 @@ export function driverRouter(config: Config, db: Db, loginLimiter: RequestHandle
       sales,
       visits,
       cancelWindowMinutes: config.driverCancelWindowMinutes,
+    });
+  });
+
+  /**
+   * The driver's stock of a day (default today): carried over, given by the kitchen, sold, expired units
+   * taken back at shops, given back to the kitchen, and what is left. Not tracked until the kitchen first
+   * gives this driver stock.
+   */
+  router.get('/stock', auth, async (req, res) => {
+    const today = todayInZone(config.appTimezone);
+    const day = parseDateParam(req.query.date, today);
+    if (day > today) throw badRequest('That day has not come yet');
+    const stock = await computeStock(db, config, { from: day, to: day, kitchen: false, driverIds: [req.driver!.id] });
+    const mine = stock.days[0].drivers[0];
+    res.set('Cache-Control', 'no-cache');
+    res.json({
+      day,
+      today,
+      tracked: Boolean(mine),
+      startDay: mine?.startDay ?? null,
+      products: stock.products,
+      lines: mine?.lines ?? [],
     });
   });
 

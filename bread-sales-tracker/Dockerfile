@@ -1,4 +1,4 @@
-# One image with everything: API server + admin website + driver web app + SQLite database file.
+# One image with everything: API server + admin website + driver and kitchen web apps + SQLite database file.
 # Only needed to run on your own server instead of Cloudflare. Build:  docker build -t bread-sales .
 
 FROM node:22-alpine AS admin
@@ -13,6 +13,13 @@ WORKDIR /build/driver-app
 COPY driver-app/package.json driver-app/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY driver-app/ ./
+RUN npm run build
+
+FROM node:22-alpine AS kitchen
+WORKDIR /build/kitchen-app
+COPY kitchen-app/package.json kitchen-app/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY kitchen-app/ ./
 RUN npm run build
 
 FROM node:22-alpine AS server
@@ -35,6 +42,7 @@ COPY --from=server /build/server/dist ./dist
 COPY --from=server /build/server/migrations ./migrations
 COPY --from=admin /build/admin-web/dist ./public/admin
 COPY --from=driver /build/driver-app/dist ./public/driver
+COPY --from=kitchen /build/kitchen-app/dist ./public/kitchen
 # The SQLite database file lives here: keep this folder on a volume.
 RUN mkdir -p /app/data && chown node:node /app/data
 VOLUME /app/data

@@ -93,6 +93,7 @@ export function adminAccountRouter(config: Config, db: Db): Router {
       lastBackupAt: lastBackupAt ?? null,
       timezone: config.appTimezone,
       appDownloadUrl: config.appDownloadUrl ?? null,
+      kitchenAppDownloadUrl: config.kitchenAppDownloadUrl ?? null,
       cancelWindowMinutes: config.driverCancelWindowMinutes,
     });
   });

@@ -23,6 +23,7 @@ import type {
   Screen,
   ServerSale,
   ServerVisit,
+  StockInfo,
   Store,
 } from './types';
 import { uuid } from './uuid';
@@ -58,6 +59,8 @@ export interface State {
   toast: { text: string; kind: 'ok' | 'error' } | null;
   /** A newer version of the app has been downloaded; it is switched to at the next safe moment. */
   updateReady: boolean;
+  /** The driver's stock from the kitchen, as last downloaded. */
+  stock: StockInfo | null;
 }
 
 // Saved on the phone so nothing is lost if the app is closed or the phone restarts.
@@ -72,6 +75,7 @@ const PERSISTED: Array<keyof State> = [
   'draft',
   'lastAreaId',
   'lastDriverId',
+  'stock',
 ];
 
 let state: State = {
@@ -93,6 +97,7 @@ let state: State = {
   stack: [{ name: 'home' }],
   toast: null,
   updateReady: false,
+  stock: load<StockInfo | null>('stock', null),
 };
 
 const listeners = new Set<() => void>();
@@ -322,6 +327,23 @@ export function billedToday(s: State): Map<number, number> {
     map.set(b.storeId, (map.get(b.storeId) ?? 0) + b.totalPaise);
   }
   return map;
+}
+
+/**
+ * What the driver has left of each bread: the stock last downloaded, minus the bills still on the phone
+ * (plus the expired pieces taken back in them). Null when the kitchen does not give this driver stock in the
+ * app. Only a guide for the driver: a bill is never refused because of it.
+ */
+export function stockLeft(s: State): { left: Map<number, number>; pendingBills: number } | null {
+  const driverId = s.auth?.driver.id;
+  if (!s.stock || !s.stock.tracked || !driverId) return null;
+  const left = new Map(s.stock.lines.map((l) => [l.productId, l.closing]));
+  const pending = s.outbox.filter((o) => o.driverId === driverId && !o.rejected);
+  for (const bill of pending) {
+    for (const i of bill.items) left.set(i.productId, (left.get(i.productId) ?? 0) - i.quantity);
+    for (const r of bill.returns ?? []) left.set(r.productId, (left.get(r.productId) ?? 0) + r.quantity);
+  }
+  return { left, pendingBills: pending.length };
 }
 
 export function myPendingCount(s: State): { waiting: number; rejected: number; otherDriver: number } {
@@ -631,6 +653,7 @@ export function syncNow(): Promise<void> {
     setState({ syncing: true });
     let mustRetry = false;
     let catalogChanged = false;
+    let sent = 0;
     for (const sale of queue) {
       try {
         const res = await api.createSale({
@@ -659,6 +682,7 @@ export function syncNow(): Promise<void> {
           online: true,
         }));
         if (state.catalog && res.catalogVersion !== state.catalog.version) catalogChanged = true;
+        sent++;
       } catch (err) {
         noteError(err);
         if (err instanceof ApiError && err.status === 401) {
@@ -683,6 +707,7 @@ export function syncNow(): Promise<void> {
     if (mustRetry) scheduleRetry();
     else retryDelay = 5000;
     if (catalogChanged) void refreshCatalog().catch(() => undefined);
+    if (sent > 0 && state.stock?.tracked) void loadStock();
   })().finally(() => {
     syncPromise = null;
   });
@@ -717,6 +742,20 @@ async function loadDay(date: string): Promise<void> {
   }
 }
 
+let stockPromise: Promise<void> | null = null;
+/** Downloads the driver's stock (small; done after bills are sent and when the app opens). */
+function loadStock(): Promise<void> {
+  if (!state.auth) return Promise.resolve();
+  stockPromise ??= api
+    .stock()
+    .then((res) => setState({ stock: { ...res, fetchedAt: Date.now() }, online: true }))
+    .catch((err) => noteError(err))
+    .finally(() => {
+      stockPromise = null;
+    });
+  return stockPromise;
+}
+
 /** Refresh things that may be out of date (called on start, when the app comes back, when internet returns). */
 export function wakeUp(options: { force?: boolean } = {}) {
   if (!state.auth) return;
@@ -724,6 +763,7 @@ export function wakeUp(options: { force?: boolean } = {}) {
   if (options.force || stale || !state.catalog) void refreshCatalog().catch(() => undefined);
   void syncNow();
   void loadDay(today());
+  void loadStock();
 }
 
 // ---------- actions used by the screens ----------
@@ -745,7 +785,7 @@ export const actions = {
       lastDriverId: res.driver.id,
       // The bill history is downloaded again; an unfinished bill is kept only for the same driver.
       history: sameDriver ? state.history : {},
-      ...(sameDriver ? {} : { draft: null, lastAreaId: null }),
+      ...(sameDriver ? {} : { draft: null, lastAreaId: null, stock: null }),
     });
     applyApiConfig();
     try {
@@ -755,16 +795,18 @@ export const actions = {
     }
     void syncNow();
     void loadDay(today());
+    void loadStock();
   },
 
   logout() {
-    setState({ auth: null, authMessage: null, draft: null, history: {}, stack: [{ name: 'home' }] });
+    setState({ auth: null, authMessage: null, draft: null, history: {}, stock: null, stack: [{ name: 'home' }] });
     applyApiConfig();
   },
 
   refreshCatalog: () => refreshCatalog(),
   syncNow,
   loadDay,
+  loadStock,
 
   retryRejected(clientId: string) {
     setState((s) => ({

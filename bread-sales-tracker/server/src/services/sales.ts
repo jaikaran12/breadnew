@@ -2,10 +2,11 @@ import type { Config } from '../config.js';
 import { isUniqueViolation, nowIso, type Db, type Statement } from '../db.js';
 import { badRequest, conflict, forbidden, notFound } from '../errors.js';
 import type { PaymentMode } from '../types.js';
-import { dateInZone } from '../util/dates.js';
+import { dateInZone, todayInZone } from '../util/dates.js';
 import { lineDiscount, MAX_LINE_PAISE, type DiscountRule } from './billMath.js';
 import type { VisitStatus } from './geo.js';
 import { visitRadius } from './settings.js';
+import { stockChanged, stockChangedBySale } from './stock.js';
 import { usableLocation, visitStatements, type PhoneLocation, type VisitInfo } from './visits.js';
 
 export interface SaleItemInput {
@@ -419,6 +420,8 @@ export async function createSale(
     radiusM,
   });
   statements.push(...visit.statements);
+  // A bill sent late (made yesterday or earlier, without internet) changes that driver's stock of that day.
+  statements.push(...stockChanged(dateInZone(soldAt, config.appTimezone), todayInZone(config.appTimezone)));
   try {
     await db.batch(statements);
   } catch (err) {
@@ -436,7 +439,7 @@ export async function createSale(
 /** A driver may cancel their own bill for a short time after making it, unless the day is already tallied. */
 export async function cancelSaleByDriver(
   db: Db,
-  config: Pick<Config, 'driverCancelWindowMinutes'>,
+  config: Pick<Config, 'driverCancelWindowMinutes' | 'appTimezone'>,
   driverId: number,
   saleId: number,
 ): Promise<Sale> {
@@ -456,20 +459,26 @@ export async function cancelSaleByDriver(
       'cancel_window_passed',
     );
   }
-  await db.run(
-    `UPDATE sales SET status = 'cancelled', cancelled_at = ?2, cancelled_by = 'driver', cancel_reason = 'Cancelled by driver'
-      WHERE id = ?1 AND status = 'completed'`,
-    [saleId, nowIso()],
-  );
+  await db.batch([
+    {
+      sql: `UPDATE sales SET status = 'cancelled', cancelled_at = ?2, cancelled_by = 'driver', cancel_reason = 'Cancelled by driver'
+             WHERE id = ?1 AND status = 'completed'`,
+      params: [saleId, nowIso()],
+    },
+    ...stockChangedBySale(saleId, todayInZone(config.appTimezone)),
+  ]);
   return (await getSale(db, saleId))!;
 }
 
-export async function cancelSaleByAdmin(db: Db, saleId: number, reason: string): Promise<Sale> {
-  const result = await db.run(
-    `UPDATE sales SET status = 'cancelled', cancelled_at = ?3, cancelled_by = 'admin', cancel_reason = ?2
-      WHERE id = ?1 AND status = 'completed'`,
-    [saleId, reason, nowIso()],
-  );
+export async function cancelSaleByAdmin(db: Db, config: Pick<Config, 'appTimezone'>, saleId: number, reason: string): Promise<Sale> {
+  const [result] = await db.batch([
+    {
+      sql: `UPDATE sales SET status = 'cancelled', cancelled_at = ?3, cancelled_by = 'admin', cancel_reason = ?2
+             WHERE id = ?1 AND status = 'completed'`,
+      params: [saleId, reason, nowIso()],
+    },
+    ...stockChangedBySale(saleId, todayInZone(config.appTimezone)),
+  ]);
   if (result.changes === 0) {
     const exists = await db.first('SELECT 1 AS x FROM sales WHERE id = ?1', [saleId]);
     if (!exists) throw notFound('Bill not found');
@@ -479,12 +488,15 @@ export async function cancelSaleByAdmin(db: Db, saleId: number, reason: string):
 }
 
 /** Undo an admin cancellation (e.g. cancelled by mistake). */
-export async function restoreSale(db: Db, saleId: number): Promise<Sale> {
-  const result = await db.run(
-    `UPDATE sales SET status = 'completed', cancelled_at = NULL, cancelled_by = NULL, cancel_reason = NULL
-      WHERE id = ?1 AND status = 'cancelled'`,
-    [saleId],
-  );
+export async function restoreSale(db: Db, config: Pick<Config, 'appTimezone'>, saleId: number): Promise<Sale> {
+  const [result] = await db.batch([
+    {
+      sql: `UPDATE sales SET status = 'completed', cancelled_at = NULL, cancelled_by = NULL, cancel_reason = NULL
+             WHERE id = ?1 AND status = 'cancelled'`,
+      params: [saleId],
+    },
+    ...stockChangedBySale(saleId, todayInZone(config.appTimezone)),
+  ]);
   if (result.changes === 0) {
     const exists = await db.first('SELECT 1 AS x FROM sales WHERE id = ?1', [saleId]);
     if (!exists) throw notFound('Bill not found');

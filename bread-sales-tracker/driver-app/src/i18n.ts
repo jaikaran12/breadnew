@@ -181,6 +181,21 @@ const en = {
   rejectedHelp: 'The office did not accept this bill. Please call the owner.',
   tryAgain: 'Try again',
   daySettled: 'Cash for this day is settled',
+  // Stock (from the kitchen)
+  myStock: 'My stock',
+  stockLeftN: '{n} pcs left',
+  stockNotTracked: 'The kitchen has not given you stock in the app yet.',
+  stockStart: 'Start',
+  stockGiven: 'Given',
+  stockSold: 'Sold',
+  stockReturns: 'Shop returns',
+  stockBack: 'Back',
+  stockLeft: 'Left',
+  stockCorrection: 'Correction by the owner: {n}',
+  stockPendingNote: 'Includes {n} bill(s) not sent yet.',
+  stockOldNote: 'Stock from {time}. Refresh when internet is on.',
+  stockHint: 'Stock {n}',
+  stockHelp: 'Start = carried over from yesterday. Given and Back are entered by the kitchen. Shop returns are the expired pieces you took back.',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -353,6 +368,20 @@ const hi: Record<MessageKey, string> = {
   rejectedHelp: 'ऑफिस ने यह बिल नहीं लिया। मालिक को फ़ोन करें।',
   tryAgain: 'फिर से भेजें',
   daySettled: 'इस दिन का कैश जमा हो चुका है',
+  myStock: 'मेरा स्टॉक',
+  stockLeftN: '{n} पीस बचे',
+  stockNotTracked: 'किचन ने अभी ऐप में आपको स्टॉक नहीं दिया है।',
+  stockStart: 'शुरू',
+  stockGiven: 'मिला',
+  stockSold: 'बिका',
+  stockReturns: 'दुकान से वापसी',
+  stockBack: 'वापस दिया',
+  stockLeft: 'बचा',
+  stockCorrection: 'मालिक का सुधार: {n}',
+  stockPendingNote: '{n} बिल जो अभी भेजे नहीं गए, शामिल हैं।',
+  stockOldNote: '{time} का स्टॉक। इंटरनेट आने पर रिफ्रेश करें।',
+  stockHint: 'स्टॉक {n}',
+  stockHelp: 'शुरू = कल का बचा। मिला और वापस दिया किचन डालता है। दुकान से वापसी = जो एक्सपायरी माल आपने वापस लिया।',
 };
 
 const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, hi };

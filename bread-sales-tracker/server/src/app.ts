@@ -9,6 +9,7 @@ import { errorHandler, notFound } from './errors.js';
 import { rateLimit } from './auth.js';
 import { driverRouter } from './routes/driver.js';
 import { adminRouter } from './routes/admin/index.js';
+import { kitchenRouter } from './routes/kitchen.js';
 import { ensureInitialAdmin } from './services/bootstrap.js';
 
 function exists(file: string): boolean {
@@ -48,17 +49,16 @@ function serveSpa(app: Express, mountPath: string, dir: string): boolean {
   return true;
 }
 
+/** Both Android apps (drivers, kitchen) are signed with the same key. */
 export function assetLinks(config: Config) {
-  return [
-    {
-      relation: ['delegate_permission/common.handle_all_urls'],
-      target: {
-        namespace: 'android_app',
-        package_name: config.androidAppId,
-        sha256_cert_fingerprints: config.androidCertFingerprints,
-      },
+  return [config.androidAppId, config.androidKitchenAppId].map((packageName) => ({
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: {
+      namespace: 'android_app',
+      package_name: packageName,
+      sha256_cert_fingerprints: config.androidCertFingerprints,
     },
-  ];
+  }));
 }
 
 export function createApp(config: Config, db: Db): Express {
@@ -138,12 +138,14 @@ export function createApp(config: Config, db: Db): Express {
 
   app.use('/api/driver', driverRouter(config, db, loginLimiter));
   app.use('/api/admin', adminRouter(config, db, loginLimiter));
+  app.use('/api/kitchen', kitchenRouter(config, db, loginLimiter));
   app.use('/api', (_req, _res) => {
     throw notFound();
   });
 
   // Built web apps, when running with Node (on Cloudflare they are static assets).
   serveSpa(app, '/driver', path.join(config.publicDir, 'driver'));
+  serveSpa(app, '/kitchen', path.join(config.publicDir, 'kitchen'));
   const hasAdmin = serveSpa(app, '/', path.join(config.publicDir, 'admin'));
   if (!hasAdmin) {
     app.get('/', (_req, res) => {

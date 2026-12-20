@@ -60,7 +60,7 @@ jobs:
       - run: npm test
 
   web:
-    name: Admin website + driver app
+    name: Admin website + driver and kitchen apps
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +73,7 @@ jobs:
           cache-dependency-path: |
             bread-sales-tracker/admin-web/package-lock.json
             bread-sales-tracker/driver-app/package-lock.json
+            bread-sales-tracker/kitchen-app/package-lock.json
       - name: Admin website (tests + build)
         working-directory: bread-sales-tracker/admin-web
         run: |
@@ -81,6 +82,14 @@ jobs:
           npm run build
       - name: Driver app (tests + build)
         working-directory: bread-sales-tracker/driver-app
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Kitchen app (tests + build)
+        # Versions from before the kitchen app (going back to a milestone) have no kitchen-app folder.
+        if: hashFiles('bread-sales-tracker/kitchen-app/package.json') != ''
+        working-directory: bread-sales-tracker/kitchen-app
         run: |
           npm ci
           npm test
@@ -196,6 +205,8 @@ jobs:
             echo "| Owner website | $URL (username \`owner\`) |"
             echo "| Driver app in a browser | $URL/driver/ |"
             echo "| Android app for drivers | https://github.com/${{ github.repository }}/releases/latest/download/bread-sales.apk |"
+            echo "| Kitchen app in a browser | $URL/kitchen/ |"
+            echo "| Android app for the kitchen | https://github.com/${{ github.repository }}/releases/latest/download/bread-kitchen.apk |"
             echo "| Version online | \`${{ inputs.version || github.sha }}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -235,24 +246,29 @@ jobs:
           else
             echo "::warning::No ANDROID_KEYSTORE_BASE64 secret - building a TEST (debug) APK. Add the signing key before giving the app to drivers (see README)."
           fi
-      - name: Build APK
+      - name: Build APKs
         env:
           APP_URL_VAR: ${{ vars.APP_URL }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$LIVE_URL" ]; then export APP_URL="$LIVE_URL/driver/";
+          if [ -n "$LIVE_URL" ]; then export APP_URL="$LIVE_URL/driver/" KITCHEN_APP_URL="$LIVE_URL/kitchen/";
           elif [ -n "$APP_URL_VAR" ]; then export APP_URL="$APP_URL_VAR"; fi
-          echo "The app opens: ${APP_URL:-$(sed -n 's/^appUrl=//p' gradle.properties)}"
+          echo "The driver app opens: ${APP_URL:-$(sed -n 's/^appUrl=//p' gradle.properties)}"
           chmod +x gradlew
           mkdir -p "$GITHUB_WORKSPACE/apk"
-          if [ -n "${ANDROID_KEYSTORE_FILE:-}" ]; then
-            ./gradlew --no-daemon assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/apk/bread-sales-$VERSION_NAME.apk"
+          if [ -n "${ANDROID_KEYSTORE_FILE:-}" ]; then type=release; suffix=""; else type=debug; suffix="-TEST"; fi
+          Type="${type^}"
+          if grep -q productFlavors app/build.gradle; then
+            # Two apps from one project: driver (Bread Sales) and kitchen (Bread Kitchen).
+            ./gradlew --no-daemon "assembleDriver$Type" "assembleKitchen$Type"
+            cp "app/build/outputs/apk/driver/$type/app-driver-$type.apk" "$GITHUB_WORKSPACE/apk/bread-sales-$VERSION_NAME$suffix.apk"
+            cp "app/build/outputs/apk/kitchen/$type/app-kitchen-$type.apk" "$GITHUB_WORKSPACE/apk/bread-kitchen-$VERSION_NAME$suffix.apk"
           else
-            ./gradlew --no-daemon assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk/bread-sales-$VERSION_NAME-TEST.apk"
+            # Versions from before the kitchen app (going back to a milestone): the driver app only.
+            ./gradlew --no-daemon "assemble$Type"
+            cp "app/build/outputs/apk/$type/app-$type.apk" "$GITHUB_WORKSPACE/apk/bread-sales-$VERSION_NAME$suffix.apk"
           fi
           ls -la "$GITHUB_WORKSPACE/apk"
       - uses: actions/upload-artifact@v4
@@ -267,9 +283,11 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
           mkdir -p release
-          cp "apk/bread-sales-$VERSION_NAME.apk" "release/bread-sales-$VERSION_NAME.apk"
-          # Same file under a fixed name, so .../releases/latest/download/bread-sales.apk always works.
-          cp "apk/bread-sales-$VERSION_NAME.apk" release/bread-sales.apk
+          # Each app also under a fixed name, so .../releases/latest/download/bread-sales.apk (and bread-kitchen.apk) always work.
+          for app in bread-sales bread-kitchen; do
+            cp "apk/$app-$VERSION_NAME.apk" "release/$app-$VERSION_NAME.apk"
+            cp "apk/$app-$VERSION_NAME.apk" "release/$app.apk"
+          done
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Publish GitHub Release
         if: steps.release.outputs.ready == 'true'
@@ -277,14 +295,16 @@ jobs:
         with:
           tag_name: bread-sales-v${{ env.VERSION_NAME }}
           target_commitish: ${{ github.sha }}
-          name: Bread Sales driver app ${{ env.VERSION_NAME }}
+          name: Bread Sales apps ${{ env.VERSION_NAME }}
           make_latest: true
           files: release/*.apk
           body: |
-            **Bread Sales driver app ${{ env.VERSION_NAME }}** - opens ${{ env.LIVE_URL }}/driver/
+            **Bread Sales apps ${{ env.VERSION_NAME }}** (Android 7 or newer, with Chrome)
 
-            Install on the driver's phone (Android 7 or newer, with Chrome): open this link on the phone,
-            download, and tap Install (allow "Install unknown apps" for Chrome or WhatsApp when asked):
-            https://github.com/${{ github.repository }}/releases/latest/download/bread-sales.apk
+            Open the link on the phone, download, and tap Install (allow "Install unknown apps" for Chrome or WhatsApp when asked):
+            * Drivers - **Bread Sales** (opens ${{ env.LIVE_URL }}/driver/):
+              https://github.com/${{ github.repository }}/releases/latest/download/bread-sales.apk
+            * Kitchen - **Bread Kitchen** (opens ${{ env.LIVE_URL }}/kitchen/):
+              https://github.com/${{ github.repository }}/releases/latest/download/bread-kitchen.apk
 
-            The app opens the driver web app, so updates to the website reach drivers without a new APK.
+            The apps open the web apps, so updates to the website reach phones without a new APK.

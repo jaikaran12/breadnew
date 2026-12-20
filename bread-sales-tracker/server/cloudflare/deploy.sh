@@ -53,7 +53,7 @@ js() {
 errors() { js 'j && JSON.stringify(j.errors || j)' <"$BODY"; }
 
 [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || fail "CLOUDFLARE_API_TOKEN is not set"
-[ -f site/index.html ] && [ -f site/driver/index.html ] || fail "Website files missing: run npm run build:site first"
+[ -f site/index.html ] && [ -f site/driver/index.html ] && [ -f site/kitchen/index.html ] || fail "Website files missing: run npm run build:site first"
 if [ -n "${ADMIN_PASSWORD:-}" ] && [ "${#ADMIN_PASSWORD}" -lt 8 ]; then
   fail "ADMIN_PASSWORD must be at least 8 characters"
 fi
@@ -150,3 +150,4 @@ echo
 echo "Bread Sales is online:"
 echo "  Owner website:  $URL"
 echo "  Driver app:     $URL/driver/"
+echo "  Kitchen app:    $URL/kitchen/"

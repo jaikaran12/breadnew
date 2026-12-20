@@ -23,6 +23,8 @@ curl -fsS --max-time 30 "$base/" | grep -q '<title>Bread Sales'
 echo "OK  admin website /"
 curl -fsS --max-time 30 "$base/driver/" | grep -q 'id="root"'
 echo "OK  driver app /driver/"
+curl -fsS --max-time 30 "$base/kitchen/" | grep -q '<title>Bread Kitchen'
+echo "OK  kitchen app /kitchen/"
 curl -fsS --max-time 30 "$base/stores/1" | grep -q '<title>Bread Sales'
 echo "OK  admin website pages open directly (e.g. /stores/1)"
 
@@ -30,6 +32,11 @@ code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X POST -H 'content-
   -d '{"phone":"0000000000","pin":"0000"}' "$base/api/driver/login")
 [ "$code" = "401" ] || { echo "::error::driver login with a wrong PIN gave HTTP $code instead of 401"; exit 1; }
 echo "OK  driver login refuses a wrong PIN"
+
+code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X POST -H 'content-type: application/json' \
+  -d '{"phone":"0000000000","pin":"0000"}' "$base/api/kitchen/login")
+[ "$code" = "401" ] || { echo "::error::kitchen login with a wrong PIN gave HTTP $code instead of 401"; exit 1; }
+echo "OK  kitchen login refuses a wrong PIN"
 
 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$base/api/admin/me")
 [ "$code" = "401" ] || { echo "::error::admin pages without login gave HTTP $code instead of 401"; exit 1; }
@@ -46,12 +53,12 @@ if [ -n "$fingerprint" ]; then
   echo "OK  /.well-known/assetlinks.json names the Android app's signing key (full screen app)"
 fi
 if [ -n "$site" ]; then
-  for page in "" "driver/"; do
+  for page in "" "driver/" "kitchen/"; do
     if ! curl -fsS --max-time 30 "$base/$page" | cmp -s - "$site/${page}index.html"; then
       echo "::error::$base/$page is not the version that was just built"
       exit 1
     fi
   done
-  echo "OK  the live admin website and driver app are the new version"
+  echo "OK  the live admin website, driver app and kitchen app are the new version"
 fi
 echo "All checks passed."

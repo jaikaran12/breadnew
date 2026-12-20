@@ -37,6 +37,10 @@ describe('Android wrapper app link', () => {
         relation: ['delegate_permission/common.handle_all_urls'],
         target: { namespace: 'android_app', package_name: 'com.breadsales.driver', sha256_cert_fingerprints: [fp.toUpperCase()] },
       },
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: { namespace: 'android_app', package_name: 'com.breadsales.kitchen', sha256_cert_fingerprints: [fp.toUpperCase()] },
+      },
     ]);
     other.close();
   });
@@ -80,7 +84,7 @@ describe('backup and restore', () => {
     // What the website does: info, then every table in id ranges, then "done".
     const info = (await s.admin.get('/api/admin/backup/info').expect(200)).body;
     expect(info.format).toBe('bread-sales-backup');
-    expect(info.migration).toBe('0005_routes_visits.sql');
+    expect(info.migration).toBe('0006_kitchen_stock.sql');
     expect(info.lastIds.sales).toBe(3);
     expect(info.lastIds.sale_items).toBe(6);
     const tables: Record<string, Row[]> = {};

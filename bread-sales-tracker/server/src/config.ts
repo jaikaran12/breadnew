@@ -20,12 +20,15 @@ export interface Config {
   publicDir: string;
   /** Optional link shown in the admin site so the owner can share the Android app. */
   appDownloadUrl?: string;
+  /** Link to the kitchen Android app (defaults to the driver link with bread-kitchen.apk as the file). */
+  kitchenAppDownloadUrl?: string;
   defaultBusinessName: string;
   /** Login attempts allowed per IP per 15 minutes (brute-force protection). */
   loginRateLimit: number;
   logRequests: boolean;
-  /** Android wrapper app: package name + SHA-256 signing certificate fingerprints (for assetlinks.json). */
+  /** Android wrapper apps: package names + SHA-256 signing certificate fingerprints (for assetlinks.json). */
   androidAppId: string;
+  androidKitchenAppId: string;
   androidCertFingerprints: string[];
 }
 
@@ -94,10 +97,16 @@ export function loadConfig(env: Env = process.env): Config {
     adminPassword: env.ADMIN_PASSWORD || undefined,
     publicDir: env.PUBLIC_DIR ? path.resolve(env.PUBLIC_DIR) : path.resolve(here, '..', 'public'),
     appDownloadUrl: env.APP_DOWNLOAD_URL?.trim() || undefined,
+    kitchenAppDownloadUrl:
+      env.KITCHEN_APP_DOWNLOAD_URL?.trim() ||
+      (env.APP_DOWNLOAD_URL?.trim().endsWith('/bread-sales.apk')
+        ? env.APP_DOWNLOAD_URL.trim().replace(/bread-sales\.apk$/, 'bread-kitchen.apk')
+        : undefined),
     defaultBusinessName: env.BUSINESS_NAME?.trim() || 'My Bakery',
     loginRateLimit: int(env.LOGIN_RATE_LIMIT, 30, 'LOGIN_RATE_LIMIT'),
     logRequests: bool(env.LOG_REQUESTS, nodeEnv !== 'test'),
     androidAppId: env.ANDROID_APP_ID?.trim() || 'com.breadsales.driver',
+    androidKitchenAppId: env.ANDROID_KITCHEN_APP_ID?.trim() || 'com.breadsales.kitchen',
     androidCertFingerprints: (env.ANDROID_CERT_SHA256 ?? '')
       .split(/[\s,]+/)
       .map((f) => f.trim().toUpperCase())

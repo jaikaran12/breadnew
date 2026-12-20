@@ -3,7 +3,7 @@ import { productCode } from './components/ui';
 import { rupees } from './money';
 import { billText } from './billText';
 import { returnsCounted } from './components/Bill';
-import { billTotals, billsForDate, getState, linesTotal, myPendingCount, summarize, draftLines, draftReturns, __setStateForTests } from './store';
+import { billTotals, billsForDate, getState, linesTotal, myPendingCount, stockLeft, summarize, draftLines, draftReturns, __setStateForTests } from './store';
 import type { Catalog, PendingSale, ServerSale } from './types';
 
 const catalog: Catalog = {
@@ -572,5 +572,59 @@ describe('routes and visits on the phone', () => {
     expect(visitCall.body).toMatchObject({ storeId: 8, reason: 'stock_ok', location: null, routeId: 3 });
     expect(getState().visitOutbox).toEqual([]);
     expect(getState().history['2026-11-16'].visits?.map((v) => [v.storeId, v.reason, v.status])).toEqual([[8, 'stock_ok', 'no_gps']]);
+  });
+});
+
+describe('stock left on the van', () => {
+  const sale = (over: Partial<PendingSale>): PendingSale => ({
+    clientId: Math.random().toString(),
+    driverId: 5,
+    storeId: 7,
+    storeName: 'Sharma Kirana',
+    areaId: 1,
+    areaName: 'Gandhi Nagar',
+    soldAt: '2026-10-31T10:00:00Z',
+    saleDate: '2026-10-31',
+    paymentMode: 'cash',
+    items: [],
+    returns: [],
+    totalPaise: 0,
+    totalQuantity: 0,
+    attempts: 0,
+    ...over,
+  });
+  const line = (productId: number, quantity: number) => ({ productId, name: '', unitPricePaise: 0, quantity, discount: null, discountPaise: 0, lineTotalPaise: 0 });
+
+  it('is the stock last downloaded minus bills still on the phone, plus their expired returns', () => {
+    __setStateForTests({
+      auth: { token: 't', driver: { id: 5, name: 'Ramesh', phone: '9000000001' } },
+      stock: {
+        day: '2026-10-31',
+        tracked: true,
+        startDay: '2026-10-01',
+        products: [],
+        lines: [
+          { productId: 1, opening: 5, given: 50, sold: 10, returned: 0, takenBack: 0, adjusted: 0, closing: 45 },
+          { productId: 2, opening: 0, given: 20, sold: 0, returned: 0, takenBack: 0, adjusted: 0, closing: 20 },
+        ],
+        fetchedAt: Date.now(),
+      },
+      outbox: [
+        sale({ items: [line(1, 4)], returns: [{ productId: 2, name: '', quantity: 2, unitPricePaise: 0, discount: null, discountPaise: 0, creditPaise: 0 }] }),
+        sale({ items: [line(1, 100)], rejected: true }), // refused: not counted
+        sale({ items: [line(1, 100)], driverId: 6 }), // another driver's bill on this phone
+      ],
+    });
+    const now = stockLeft(getState())!;
+    expect(now.pendingBills).toBe(1);
+    expect(now.left.get(1)).toBe(41);
+    expect(now.left.get(2)).toBe(22);
+  });
+
+  it('is not shown while the kitchen does not give this driver stock in the app', () => {
+    __setStateForTests({ stock: { day: '2026-10-31', tracked: false, startDay: null, products: [], lines: [], fetchedAt: 0 } });
+    expect(stockLeft(getState())).toBeNull();
+    __setStateForTests({ stock: null });
+    expect(stockLeft(getState())).toBeNull();
   });
 });

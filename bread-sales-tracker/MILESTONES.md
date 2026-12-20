@@ -24,6 +24,12 @@ database (that version just does not show them); they are back when you return t
 limit: that older version cannot **restore a backup** once routes or visits exist (it stops with an error
 and changes nothing), so restore backups from the newest version.
 
+Going back to the version from before production and stock tracking (`e876ee8…`) works the same way: chefs and
+stock entries stay in the database and are back when you return to a newer version. While the older version
+is online there is no kitchen app (the Bread Kitchen app opens the owner's login page instead, so chefs should
+note their entries on paper and add them after you return), drivers do not see **My stock**, and that version
+cannot **restore a backup** once stock entries exist.
+
 ## Only if the data must go back too (rare)
 
 Every deploy writes a **database restore point** at the top of its run summary (“Database restore point

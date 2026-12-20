@@ -12,6 +12,7 @@ import { ReviewScreen } from './screens/Review';
 import { RouteScreen } from './screens/Route';
 import { startGps, stopGps } from './location';
 import { AddShopScreen, ShopsScreen } from './screens/Shops';
+import { StockScreen } from './screens/Stock';
 import { startApp, useAppState } from './store';
 
 export function App() {
@@ -80,6 +81,9 @@ export function App() {
         break;
       case 'bill':
         body = <BillDetailScreen billKey={screen.key} />;
+        break;
+      case 'stock':
+        body = <StockScreen />;
         break;
       default:
         body = <HomeScreen />;

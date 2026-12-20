@@ -9,6 +9,7 @@ export const BACKUP_TABLES = [
   'admins',
   'areas',
   'drivers',
+  'chefs',
   'stores',
   'products',
   'product_price_history',
@@ -21,6 +22,7 @@ export const BACKUP_TABLES = [
   'visits',
   'route_days',
   'settlements',
+  'stock_moves',
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -130,6 +132,8 @@ function sqlLiteral(value: unknown): string {
 export function backupToSql(backup: BackupFile, options: { replace: boolean }): string {
   checkBackup(backup, null);
   const lines: string[] = ['PRAGMA defer_foreign_keys = true;'];
+  // Saved stock closings are worked out again from the restored entries.
+  lines.push('DELETE FROM stock_closings;');
   if (options.replace) for (const table of [...BACKUP_TABLES].reverse()) lines.push(`DELETE FROM ${table};`);
   for (const s of insertStatements(backup)) {
     let i = 0;
@@ -157,7 +161,8 @@ export async function restoreBackup(db: Db, backup: BackupFile, options: { repla
     throw new Error('The database already has data. Use the "replace" option to overwrite it.');
   }
   // A fresh server creates the first admin by itself; the backup brings its own admins and settings.
-  const wipe: Statement[] = [...BACKUP_TABLES].reverse().map((t) => ({ sql: `DELETE FROM ${t}` }));
+  // Saved stock closings are a cache: they are worked out again from the restored entries.
+  const wipe: Statement[] = [{ sql: 'DELETE FROM stock_closings' }, ...[...BACKUP_TABLES].reverse().map((t) => ({ sql: `DELETE FROM ${t}` }))];
   const counts: Record<string, number> = {};
   for (const table of BACKUP_TABLES) counts[table] = backup.tables[table]?.length ?? 0;
   await db.batch([...wipe, ...insertStatements(backup)]);

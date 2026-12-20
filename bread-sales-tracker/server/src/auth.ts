@@ -3,7 +3,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { Config } from './config.js';
 import { nowIso, type Db } from './db.js';
 import { HttpError, unauthorized } from './errors.js';
-import type { AuthAdmin, AuthDriver } from './types.js';
+import type { AuthAdmin, AuthChef, AuthDriver } from './types.js';
 
 export const ADMIN_COOKIE = 'bst_admin';
 const ADMIN_TOKEN_DAYS = 30;
@@ -34,9 +34,12 @@ export async function burnTime(secret: string): Promise<void> {
   crypto.pbkdf2Sync(secret, 'not-a-real-salt', PBKDF2_ITERATIONS, 32, 'sha256');
 }
 
+type Role = 'admin' | 'driver' | 'chef';
+const ROLES: readonly Role[] = ['admin', 'driver', 'chef'];
+
 interface TokenPayload {
   sub: number;
-  role: 'admin' | 'driver';
+  role: Role;
   tv: number;
   exp: number;
 }
@@ -63,7 +66,7 @@ function verify(config: Config, token: string): TokenPayload | null {
   if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return null;
   try {
     const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as Partial<TokenPayload>;
-    if (typeof p.sub !== 'number' || (p.role !== 'admin' && p.role !== 'driver') || typeof p.tv !== 'number') return null;
+    if (typeof p.sub !== 'number' || !ROLES.includes(p.role as Role) || typeof p.tv !== 'number') return null;
     if (typeof p.exp !== 'number' || p.exp * 1000 < Date.now()) return null;
     return p as TokenPayload;
   } catch {
@@ -73,6 +76,11 @@ function verify(config: Config, token: string): TokenPayload | null {
 
 export function signDriverToken(config: Config, driverId: number, tokenVersion: number): string {
   return sign(config, { sub: driverId, role: 'driver', tv: tokenVersion }, DRIVER_TOKEN_DAYS);
+}
+
+/** Kitchen staff stay logged in on the kitchen phone like drivers do. */
+export function signChefToken(config: Config, chefId: number, tokenVersion: number): string {
+  return sign(config, { sub: chefId, role: 'chef', tv: tokenVersion }, DRIVER_TOKEN_DAYS);
 }
 
 export function signAdminToken(config: Config, adminId: number, tokenVersion: number): string {
@@ -117,6 +125,26 @@ export function requireDriver(config: Config, db: Db): RequestHandler {
       await db.run('UPDATE drivers SET last_seen_at = ?1 WHERE id = ?2', [nowIso(), driver.id]);
     }
     req.driver = { id: driver.id, name: driver.name, phone: driver.phone };
+    next();
+  };
+}
+
+export function requireChef(config: Config, db: Db): RequestHandler {
+  return async (req: Request, _res: Response, next: NextFunction) => {
+    const token = bearerToken(req);
+    const payload = token ? verify(config, token) : null;
+    if (!payload || payload.role !== 'chef') throw unauthorized();
+    const chef = await db.first<AuthChef & { isActive: boolean; tokenVersion: number; lastSeenAt: string | null }>(
+      `SELECT id, name, phone, is_active AS isActive, token_version AS tokenVersion, last_seen_at AS lastSeenAt
+         FROM chefs WHERE id = ?1`,
+      [payload.sub],
+    );
+    if (!chef || chef.tokenVersion !== payload.tv) throw unauthorized();
+    if (!chef.isActive) throw unauthorized('Your account is turned off. Please contact the owner.', 'chef_disabled');
+    if (!chef.lastSeenAt || Date.now() - Date.parse(chef.lastSeenAt) > 5 * 60 * 1000) {
+      await db.run('UPDATE chefs SET last_seen_at = ?1 WHERE id = ?2', [nowIso(), chef.id]);
+    }
+    req.chef = { id: chef.id, name: chef.name, phone: chef.phone };
     next();
   };
 }

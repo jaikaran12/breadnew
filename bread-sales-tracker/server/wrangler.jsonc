@@ -6,7 +6,7 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
-  // The admin website (/) and driver app (/driver/) are plain files; only the API runs code.
+  // The admin website (/), driver app (/driver/) and kitchen app (/kitchen/) are plain files; only the API runs code.
   "assets": {
     "directory": "./site",
     "not_found_handling": "single-page-application",

@@ -6,7 +6,7 @@ import { IconBasket, IconMinus, IconNext, IconPlus, IconReturn, IconTag, IconTra
 import { rupees } from '../money';
 import { vibrate } from '../device';
 import { lineTotal } from '../billMath';
-import { actions, billTotals, discountFor, draftLines, draftReturns, t, useAppState } from '../store';
+import { actions, billTotals, discountFor, draftLines, draftReturns, stockLeft, t, useAppState } from '../store';
 import type { Product } from '../types';
 
 export function CartScreen() {
@@ -37,6 +37,8 @@ export function CartScreen() {
   const { quantity, returnedQuantity: returned } = totals;
   const net = netLabel(totals.totalPaise);
   const shopHasDiscounts = catalog.products.some((p) => discountFor(s, draft.storeId, p.id));
+  // What the driver still has (a guide only: a bill is never stopped because of it).
+  const stock = stockLeft(s);
 
   const change = (p: Product, delta: number) => {
     vibrate();
@@ -103,6 +105,11 @@ export function CartScreen() {
                     {p.localName && <span className="product-local">{p.localName}</span>}
                     <span className={`product-price ${rule ? 'product-price-old' : ''}`}>{rupees(p.pricePaise)}</span>
                     {rule && <span className="product-discount">{discountText(rule)}</span>}
+                    {stock && !returning && (
+                      <span className={`product-stock ${qty > (stock.left.get(p.id) ?? 0) ? 'product-stock-over' : ''}`}>
+                        {t('stockHint', { n: stock.left.get(p.id) ?? 0 })}
+                      </span>
+                    )}
                   </div>
                   {qty > 0 && !returning && <div className="product-line">= {rupees(lineTotal(rule, p.pricePaise, qty))}</div>}
                   {qty > 0 && returning && (

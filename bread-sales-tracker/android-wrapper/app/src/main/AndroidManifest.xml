@@ -13,7 +13,7 @@
             android:name="asset_statements"
             android:resource="@string/asset_statements" />
 
-        <!-- Opens the driver web app full screen in Chrome (falls back to a WebView without Chrome). -->
+        <!-- Opens the web app (driver or kitchen, see build.gradle) full screen in Chrome (falls back to a WebView without Chrome). -->
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:alwaysRetainTaskState="true"
@@ -52,7 +52,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Links to the driver app (e.g. shared on WhatsApp) open in this app. -->
+            <!-- Links to the web app (e.g. shared on WhatsApp) open in this app. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -60,7 +60,7 @@
                 <data
                     android:scheme="https"
                     android:host="${hostName}"
-                    android:pathPrefix="/driver" />
+                    android:pathPrefix="${pathPrefix}" />
             </intent-filter>
         </activity>
 

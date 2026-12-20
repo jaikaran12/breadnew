@@ -4,6 +4,12 @@ export interface AuthDriver {
   phone: string;
 }
 
+export interface AuthChef {
+  id: number;
+  name: string;
+  phone: string;
+}
+
 export interface AuthAdmin {
   id: number;
   name: string;
@@ -17,6 +23,7 @@ declare global {
   namespace Express {
     interface Request {
       driver?: AuthDriver;
+      chef?: AuthChef;
       admin?: AuthAdmin;
     }
   }

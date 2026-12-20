@@ -1,6 +1,6 @@
 import type { DiscountRule } from './billMath';
 import type { Fix } from './location';
-import type { Catalog, Driver, NoBillReason, PaymentMode, ServerSale, ServerVisit, Store } from './types';
+import type { Catalog, Driver, NoBillReason, PaymentMode, ServerSale, ServerVisit, StockInfo, Store } from './types';
 
 /** The server answered with an error (wrong PIN, validation problem, ...). */
 export class ApiError extends Error {
@@ -106,6 +106,7 @@ export const api = {
       `/api/driver/sales?date=${encodeURIComponent(date)}`,
     ),
   cancelSale: (id: number) => request<{ sale: ServerSale }>('POST', `/api/driver/sales/${id}/cancel`, {}),
+  stock: () => request<Omit<StockInfo, 'fetchedAt'>>('GET', '/api/driver/stock', undefined, 15000),
   addStore: (store: { areaId: number; name: string; ownerName?: string; phone?: string }) =>
     request<{ store: Store; created: boolean }>('POST', '/api/driver/stores', store),
 };

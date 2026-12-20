@@ -5,6 +5,7 @@ import { notFound } from '../../errors.js';
 import { requireAdmin, sameOriginOnly } from '../../auth.js';
 import { adminAccountRouter, adminPublicRouter } from './account.js';
 import { areasRouter } from './areas.js';
+import { chefsRouter } from './chefs.js';
 import { dashboardRouter } from './dashboard.js';
 import { deliveryRoutesRouter } from './deliveryRoutes.js';
 import { discountsRouter, storeDiscountsRouter } from './discounts.js';
@@ -13,6 +14,7 @@ import { productsRouter } from './products.js';
 import { reportsRouter } from './reports.js';
 import { routeCheckRouter } from './routeCheck.js';
 import { salesRouter } from './sales.js';
+import { stockRouter } from './stock.js';
 import { storesRouter } from './stores.js';
 import { tallyRouter } from './tally.js';
 
@@ -38,6 +40,8 @@ export function adminRouter(config: Config, db: Db, loginLimiter: RequestHandler
   router.use('/drivers', driversRouter(config, db));
   router.use('/routes', deliveryRoutesRouter(db));
   router.use('/route-check', routeCheckRouter(config, db));
+  router.use('/chefs', chefsRouter(db));
+  router.use('/stock', stockRouter(config, db));
   router.use((_req, _res) => {
     throw notFound();
   });

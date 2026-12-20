@@ -119,6 +119,7 @@ export interface Me {
   settings: Settings;
   timezone: string;
   appDownloadUrl: string | null;
+  kitchenAppDownloadUrl: string | null;
   cancelWindowMinutes: number;
   lastBackupAt: string | null;
 }
@@ -281,4 +282,101 @@ export interface Summary {
   returnedPaise: number;
   cancelledBills: number;
   cancelledPaise?: number;
+}
+
+export interface Chef {
+  id: number;
+  name: string;
+  phone: string;
+  isActive: boolean;
+  isLocked: boolean;
+  lastLoginAt: string | null;
+  lastSeenAt: string | null;
+  createdAt: string;
+}
+
+export type StockKind = 'produced' | 'assigned' | 'taken_back' | 'damaged' | 'repackaged' | 'adjust';
+
+export interface StockProduct {
+  id: number;
+  name: string;
+  localName: string | null;
+  color: string;
+  isActive: boolean;
+}
+
+export interface KitchenLine {
+  productId: number;
+  opening: number;
+  produced: number;
+  takenBack: number;
+  repackaged: number;
+  damaged: number;
+  assigned: number;
+  adjusted: number;
+  closing: number;
+}
+
+export interface DriverLine {
+  productId: number;
+  opening: number;
+  given: number;
+  sold: number;
+  returned: number;
+  takenBack: number;
+  adjusted: number;
+  closing: number;
+}
+
+export interface DriverStock {
+  driverId: number;
+  driverName: string;
+  isActive: boolean;
+  /** First day the kitchen gave this driver stock (bills count from this day). */
+  startDay: string;
+  lines: DriverLine[];
+}
+
+export interface StockDay {
+  day: string;
+  kitchen: KitchenLine[];
+  drivers: DriverStock[];
+}
+
+export interface StockEntry {
+  id: number;
+  batchId: string;
+  day: string;
+  kind: StockKind;
+  productId: number;
+  productName: string;
+  driverId: number | null;
+  driverName: string | null;
+  quantity: number;
+  originalQuantity: number | null;
+  note: string | null;
+  enteredAt: string;
+  enteredBy: string | null;
+  enteredByRole: 'chef' | 'owner';
+  editedAt: string | null;
+  editedBy: string | null;
+  deletedAt: string | null;
+  deletedBy: string | null;
+}
+
+export interface StockDayResponse {
+  day: string;
+  today: string;
+  products: StockProduct[];
+  kitchen: KitchenLine[];
+  drivers: DriverStock[];
+  entries: StockEntry[];
+}
+
+export interface StockReport {
+  from: string;
+  to: string;
+  today: string;
+  products: StockProduct[];
+  days: StockDay[];
 }

@@ -96,12 +96,12 @@ export function salesRouter(config: Config, db: Db): Router {
     const { reason } = z
       .object({ reason: z.string().trim().min(2, 'Please write why the bill is cancelled').max(300) })
       .parse(req.body);
-    const sale = await cancelSaleByAdmin(db, idParam(req.params.id), `${reason} (by ${req.admin!.name})`);
+    const sale = await cancelSaleByAdmin(db, config, idParam(req.params.id), `${reason} (by ${req.admin!.name})`);
     res.json({ sale });
   });
 
   router.post('/:id/restore', async (req, res) => {
-    const sale = await restoreSale(db, idParam(req.params.id));
+    const sale = await restoreSale(db, config, idParam(req.params.id));
     res.json({ sale });
   });
 

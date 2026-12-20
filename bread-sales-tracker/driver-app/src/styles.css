@@ -2149,3 +2149,96 @@ button:disabled {
 .no-bill-row {
   cursor: default;
 }
+
+/* ---------- my stock ---------- */
+.stock-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  text-align: left;
+  color: var(--ink);
+}
+
+.stock-card-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.stock-card-text span {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.stock-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+.stock-table th,
+.stock-table td {
+  padding: 8px 4px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+
+.stock-table thead th {
+  border-top: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  vertical-align: bottom;
+}
+
+.stock-table tbody th {
+  text-align: left;
+  font-weight: 700;
+}
+
+.stock-product {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stock-product .badge-product {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 0.7rem;
+}
+
+.stock-adjust {
+  display: block;
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.stock-left {
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+
+.stock-neg {
+  color: var(--red);
+}
+
+.product-stock {
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.product-stock-over {
+  color: var(--amber);
+}

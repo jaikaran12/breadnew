@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Confirm, Modal } from '../components/ui';
-import { IconAlert, IconCheck, IconClock, IconList, IconLogout, IconNext, IconPlus, IconRefresh, IconRoute, IconWifiOff } from '../icons';
+import { IconAlert, IconBasket, IconCheck, IconClock, IconList, IconLogout, IconNext, IconPlus, IconRefresh, IconRoute, IconWifiOff } from '../icons';
 import { LANGS } from '../i18n';
 import { rupees } from '../money';
 import {
@@ -11,6 +11,7 @@ import {
   myPendingCount,
   routeProgress,
   showToast,
+  stockLeft,
   summarize,
   t,
   timezone,
@@ -28,6 +29,8 @@ export function HomeScreen() {
   const pending = myPendingCount(s);
   const routes = useMemo(() => todaysRoutes(s, todayDate), [s, todayDate]);
   const progress = useMemo(() => routes.map((r) => ({ route: r, ...routeProgress(s, r, todayDate) })), [s, routes, todayDate]);
+  const stock = stockLeft(s);
+  const piecesLeft = stock ? [...stock.left.values()].reduce((a, b) => a + b, 0) : 0;
 
   const refresh = async () => {
     try {
@@ -159,6 +162,17 @@ export function HomeScreen() {
           </span>
           <span className="big-label">{t('myBills')}</span>
         </button>
+
+        {stock && (
+          <button className="stock-card" onClick={() => actions.go({ name: 'stock' })} data-testid="stock-card">
+            <IconBasket size={28} />
+            <span className="stock-card-text">
+              <strong>{t('myStock')}</strong>
+              <span>{t('stockLeftN', { n: piecesLeft })}</span>
+            </span>
+            <IconNext size={22} />
+          </button>
+        )}
 
         <div className="price-line">
           <span>{updatedAt ? t('priceListAt', { time: updatedAt }) : t('priceListNever')}</span>
